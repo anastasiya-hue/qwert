@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Сожженные деревни и партизанские зоны Могилевской области</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <meta charset="utf-8">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        
+        body {
+            overflow: hidden;
+            background: #0a2f1f;
+        }
+        
+        .app-container {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        /* Левая часть - карта */
+        .map-container {
+            flex: 3;
+            position: relative;
+            height: 100vh;
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+            background: #2a4a3a;
+            z-index: 1;
+        }
+        
+        /* Правая панель */
+        .info-panel {
+            flex: 1;
+            background: linear-gradient(180deg, #f8f5e9 0%, #fff9e6 100%);
+            border-left: 4px solid #9e7b4b;
+            padding: 20px 15px;
+            overflow-y: auto;
+            box-shadow: -5px 0 20px rgba(0,0,0,0.3);
+            max-width: 400px;
+            z-index: 10;
+        }
+        
+        .project-header {
+            text-align: center;
+            border-bottom: 2px solid #e6b85c;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .project-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1b5e3a;
+            text-transform: uppercase;
+        }
+        
+        .project-subtitle {
+            font-size: 0.85rem;
+            color: #5a3e1b;
+            font-style: italic;
+        }
+        
+        /* Блок информации об области */
+        .region-block {
+            background: linear-gradient(135deg, #1b5e3a 0%, #2a7a4a 100%);
+            border-radius: 20px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            border: 2px solid #e6b85c;
+            color: white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        
+        .region-emblem {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 3px solid #e6b85c;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .region-emblem img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .region-info {
+            flex: 1;
+        }
+        
+        .region-name {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+        
+        .region-stats {
+            font-size: 0.8rem;
+            line-height: 1.4;
+            opacity: 0.95;
+        }
+        
+        .region-stats span {
+            font-weight: 700;
+            color: #e6b85c;
+        }
+        
+        .tragedy-stat {
+            background: rgba(198, 40, 40, 0.7);
+            border-radius: 15px;
+            padding: 5px 10px;
+            margin-top: 8px;
+            font-size: 0.8rem;
+            text-align: center;
+            border: 1px solid #e6b85c;
+        }
+        
+        /* Блок Марины Василевской */
+        .marina-block {
+            background: white;
+            border-radius: 20px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            border: 2px solid #e6b85c;
+        }
+        
+        .marina-photo {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 3px solid #e6b85c;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        
+        .marina-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .marina-info {
+            flex: 1;
+        }
+        
+        .marina-info h3 {
+            font-size: 1rem;
+            color: #1b5e3a;
+        }
+        
+        .marina-info p {
+            font-size: 0.85rem;
+            color: #333;
+            margin-top: 5px;
+        }
+        
+        /* Блок управления музыкой */
+        .music-control {
+            background: white;
+            border-radius: 20px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 2px solid #4a6fa5;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .music-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #4a6fa5;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        
+        .music-icon:hover {
+            transform: scale(1.1);
+            background: #1b4a7a;
+        }
+        
+        .music-icon.playing {
+            background: #4caf50;
+        }
+        
+        .music-info {
+            flex: 1;
+        }
+        
+        .music-title {
+            font-weight: 700;
+            color: #1b5e3a;
+            margin-bottom: 5px;
+        }
+        
+        .music-status {
+            font-size: 0.8rem;
+            color: #666;
+        }
+        
+        .volume-slider {
+            width: 100%;
+            height: 4px;
+            background: #ddd;
+            border-radius: 2px;
+            margin-top: 5px;
+            cursor: pointer;
+        }
+        
+        /* Кнопка спутник в реальном времени - теперь выше */
+        .live-satellite-btn {
+            background: #2a6f97;
+            color: white;
+            border: 2px solid #4a90e2;
+            padding: 12px 20px;
+            border-radius: 40px;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            margin: 10px 0 5px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: 0.2s;
+        }
+        
+        .live-satellite-btn:hover {
+            background: #1b4a7a;
+            transform: scale(1.02);
+        }
+        
+        .live-satellite-btn.active {
+            background: #4caf50;
+            border-color: #2e7d32;
+        }
+        
+        /* Кнопки годов */
+        .year-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            margin: 10px 0 15px 0;
+            background: rgba(230, 184, 92, 0.2);
+            padding: 15px;
+            border-radius: 20px;
+        }
+        
+        .year-btn {
+            min-width: 50px;
+            padding: 8px 10px;
+            background: white;
+            border: 2px solid #b3742e;
+            border-radius: 30px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #1a3a2a;
+            font-size: 0.85rem;
+        }
+        
+        .year-btn:hover {
+            background: #e6b85c;
+            transform: translateY(-2px);
+        }
+        
+        .year-btn.active {
+            background: #e6b85c;
+            border-color: #9e7b4b;
+            box-shadow: 0 0 0 3px rgba(230, 184, 92, 0.3);
+        }
+        
+        /* Кнопка включения режима сравнения */
+        .compare-toggle-btn {
+            background: #2a6f97;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 40px;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: 0.2s;
+        }
+        
+        .compare-toggle-btn.active {
+            background: #c44536;
+        }
+        
+        /* Селекторы для режима сравнения */
+        .compare-selectors {
+            background: #f0f0e0;
+            border-radius: 20px;
+            padding: 15px;
+            margin: 15px 0;
+            border: 2px solid #9e7b4b;
+            display: none;
+        }
+        
+        .compare-selectors.visible {
+            display: block;
+        }
+        
+        .selector-title {
+            font-weight: 700;
+            color: #1b5e3a;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .selector-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .selector-label {
+            min-width: 60px;
+            font-weight: 600;
+        }
+        
+        .year-select {
+            flex: 1;
+            padding: 8px;
+            border-radius: 30px;
+            border: 2px solid #b3742e;
+            background: white;
+            font-weight: 600;
+        }
+        
+        .swap-btn {
+            background: #e6b85c;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            font-weight: 700;
+            margin: 0 auto;
+            display: block;
+        }
+        
+        .apply-compare-btn {
+            background: #2a6f97;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 30px;
+            width: 100%;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        /* Ползунок прозрачности */
+        .opacity-slider {
+            background: #f0f0e0;
+            padding: 15px;
+            border-radius: 30px;
+            margin: 10px 0;
+            display: none;
+            border: 2px solid #9e7b4b;
+        }
+        
+        .opacity-slider.visible {
+            display: block;
+        }
+        
+        .opacity-slider label {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            color: #1a3a2a;
+            margin-bottom: 8px;
+        }
+        
+        .opacity-slider input {
+            width: 100%;
+        }
+        
+        /* Кнопка анализа NDVI */
+        .ndvi-analysis-btn {
+            background: #4caf50;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 40px;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: 0.2s;
+        }
+        
+        .ndvi-analysis-btn:hover {
+            background: #388e3c;
+            transform: scale(1.02);
+        }
+        
+        /* Селектор для выбора точки анализа */
+        .point-selector {
+            background: #f0f0e0;
+            border-radius: 20px;
+            padding: 15px;
+            margin: 15px 0;
+            border: 2px solid #4caf50;
+            display: none;
+        }
+        
+        .point-selector.visible {
+            display: block;
+        }
+        
+        .point-select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 30px;
+            border: 2px solid #4caf50;
+            margin: 10px 0;
+            font-weight: 600;
+        }
+        
+        .analyze-btn {
+            background: #4caf50;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 30px;
+            width: 100%;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        
+        /* Блок с графиком NDVI */
+        .ndvi-chart-block {
+            background: white;
+            border-radius: 20px;
+            padding: 15px;
+            margin: 20px 0;
+            border: 2px solid #4caf50;
+            display: none;
+        }
+        
+        .ndvi-chart-block.visible {
+            display: block;
+        }
+        
+        .chart-container {
+            height: 200px;
+            margin: 15px 0;
+        }
+        
+        /* Легенда NDVI */
+        .ndvi-legend {
+            background: #f5f5f5;
+            border-radius: 15px;
+            padding: 12px;
+            margin: 10px 0;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 8px 0;
+        }
+        
+        .legend-color {
+            width: 30px;
+            height: 20px;
+            border-radius: 10px;
+        }
+        
+        .color-negative { background: #2c3e50; }
+        .color-bare { background: #d4ac6e; }
+        .color-low { background: #ff9800; }
+        .color-medium { background: #ffeb3b; }
+        .color-high { background: #4caf50; }
+        .color-very-high { background: #1b5e3a; }
+        
+        .interpretation-block {
+            background: #e8f5e9;
+            border-radius: 15px;
+            padding: 12px;
+            margin: 15px 0;
+            border-left: 6px solid #4caf50;
+        }
+        
+        .interpretation-title {
+            font-weight: 700;
+            color: #1b5e3a;
+            margin-bottom: 8px;
+        }
+        
+        /* Информационный блок */
+        .info-block {
+            background: white;
+            border-radius: 20px;
+            padding: 15px;
+            margin: 20px 0;
+            border: 1px solid #e6b85c;
+        }
+        
+        .info-title {
+            font-size: 1.2rem;
+            color: #1b5e3a;
+            border-left: 6px solid #e6b85c;
+            padding-left: 12px;
+            margin-bottom: 15px;
+        }
+        
+        /* Список объектов */
+        .object-list {
+            max-height: 250px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        
+        .object-item {
+            background: #f9f5e9;
+            border-radius: 15px;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-left: 4px solid #e6b85c;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        
+        .object-item:hover {
+            transform: translateX(5px);
+            background: #fff0d0;
+        }
+        
+        .object-name {
+            font-weight: 700;
+            color: #1b5e3a;
+            font-size: 1rem;
+        }
+        
+        .object-type {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin: 5px 0;
+        }
+        
+        .type-burnt { background: #f44336; color: white; }
+        .type-reserve { background: #4caf50; color: white; }
+        .type-partisan { background: #ff9800; color: white; }
+        
+        .object-desc {
+            font-size: 0.8rem;
+            color: #333;
+            margin: 5px 0;
+        }
+        
+        .object-ndvi {
+            background: #2a6f97;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        /* Стили для ссылок на Википедию */
+        .wiki-link {
+            display: inline-block;
+            background: #4a6fa5;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            text-decoration: none;
+            margin-top: 8px;
+            transition: 0.2s;
+            border: 1px solid white;
+            text-align: center;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        
+        .wiki-link:hover {
+            background: #1b4a7a;
+            transform: scale(1.02);
+        }
+        
+        /* Кнопка заданий */
+        .tasks-fab {
+            position: absolute;
+            bottom: 30px;
+            right: 420px;
+            background: #c44536;
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            z-index: 100;
+            border: 3px solid white;
+            transition: 0.2s;
+        }
+        
+        .tasks-fab:hover {
+            transform: scale(1.1);
+            background: #a53a2c;
+        }
+        
+        /* Модальное окно заданий */
+        .tasks-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            max-width: 600px;
+            max-height: 80vh;
+            background: white;
+            border-radius: 30px;
+            padding: 25px;
+            z-index: 2000;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            border: 4px solid #e6b85c;
+            overflow-y: auto;
+            display: none;
+        }
+        
+        .tasks-modal.visible {
+            display: block;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e6b85c;
+            padding-bottom: 10px;
+        }
+        
+        .modal-header h2 {
+            color: #1b5e3a;
+        }
+        
+        .close-btn {
+            background: #c44536;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            border: none;
+        }
+        
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1500;
+            display: none;
+        }
+        
+        .overlay.visible {
+            display: block;
+        }
+        
+        .task-card {
+            background: #f8f9fa;
+            border-radius: 20px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        
+        .task-question {
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .task-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .task-option {
+            padding: 10px 15px;
+            background: white;
+            border-radius: 30px;
+            cursor: pointer;
+            border: 1px solid #ddd;
+        }
+        
+        .task-option:hover {
+            background: #e6b85c;
+        }
+        
+        /* Карточка при наведении */
+        .hover-card {
+            position: absolute;
+            background: white;
+            padding: 15px;
+            border-radius: 20px;
+            border-left: 6px solid #e6b85c;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            z-index: 1000;
+            pointer-events: none;
+            max-width: 300px;
+            display: none;
+        }
+        
+        .hover-card.visible {
+            display: block;
+        }
+        
+        .hover-name {
+            font-weight: 700;
+            color: #1b5e3a;
+            font-size: 1.1rem;
+        }
+        
+        .hover-type {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin: 5px 0;
+        }
+        
+        .hover-desc {
+            margin: 8px 0;
+            font-size: 0.9rem;
+        }
+        
+        .hover-ndvi {
+            background: #2a6f97;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+            margin-top: 8px;
+            text-align: center;
+        }
+        
+        .progress-container {
+            background: #e0e0e0;
+            height: 8px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: #4caf50;
+            border-radius: 4px;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .compare-info {
+            font-size: 0.9rem;
+            background: #e6b85c;
+            padding: 5px 10px;
+            border-radius: 20px;
+            text-align: center;
+            margin: 5px 0;
+            font-weight: 600;
+        }
+        
+        .back-to-main-btn {
+            background: #9e7b4b;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Карта -->
+        <div class="map-container">
+            <div id="map"></div>
+            
+            <!-- Карточка при наведении -->
+            <div id="hoverCard" class="hover-card">
+                <div class="hover-name" id="hoverName"></div>
+                <div id="hoverType" class="hover-type"></div>
+                <div class="hover-desc" id="hoverDesc"></div>
+                <div class="hover-ndvi" id="hoverNdvi"></div>
+            </div>
+            
+            <!-- Кнопка заданий -->
+            <div class="tasks-fab" id="tasksFab">📚</div>
+        </div>
+        
+        <!-- Правая панель -->
+        <div class="info-panel">
+            <div class="project-header">
+                <div class="project-title">КОСМИЧЕСКАЯ ПАМЯТЬ</div>
+                <div class="project-subtitle">Могилевская область: история и восстановление природы</div>
+            </div>
+            
+            <!-- Блок информации о Могилевской области -->
+            <div class="region-block">
+                <div class="region-emblem">
+                    <img src="https://mogilev-region.gov.by/files/13358.jpg" alt="Герб Могилевской области">
+                </div>
+                <div class="region-info">
+                    <div class="region-name">Могилёвская область</div>
+                    <div class="region-stats">
+                        <div>Площадь: <span>29 тыс. км²</span></div>
+                        <div>Население: <span>1,02 млн</span> (2024)</div>
+                        <div>Районов: <span>21</span></div>
+                        <div>Адм. центр: <span>Могилёв</span></div>
+                    </div>
+                    <div class="tragedy-stat">
+                        <strong>🔥 На территории Моги­левской области сожжено полностью или частично 1686 деревень.</strong><br>
+                        <span style="font-size: 1.1rem; font-weight: 700;">847 деревень Могилевской области разделили судьбу Хатыни, 15 из них не восстановлены после войны.Остальные восстали из пепла как птица Феникс, благодаря трудолюбию и большой воле к жизни и созиданию их жителей.</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Блок управления музыкой -->
+            <div class="music-control">
+                <div class="music-icon" id="musicToggle">🎵</div>
+                <div class="music-info">
+                    <div class="music-title">Фоновая музыка</div>
+                    <div class="music-status" id="musicStatus">Включено</div>
+                    <input type="range" id="musicVolume" min="0" max="100" value="30" class="volume-slider">
+                </div>
+            </div>
+            
+            <!-- Блок Марины Василевской -->
+            <div class="marina-block">
+                <div class="marina-photo">
+                    <img src="https://images4.imagebam.com/e4/87/11/ME1B5E9P_o.jpg" alt="Марина Василевская">
+                </div>
+                <div class="marina-info">
+                    <h3>Марина Василевская</h3>
+                    <p>Первая белорусская женщина-космонавт, бортпроводница авиакомпании «Белавиа». В качестве участника космического полёта в составе основного экипажа космического корабля «Союз МС-25» и 14-суточной космической экспедиции посещения ЭП-21 стартовала 23 марта 2024 года к Международной космической станции. Герой Беларуси (2024). С 2024 года заместитель председателя правления по гуманитарному сотрудничеству и общественной деятельности общественного объединения «Белорусский фонд мира».</p>
+                </div>
+            </div>
+            
+            <!-- Кнопка спутник в реальном времени - теперь выше -->
+            <button class="live-satellite-btn active" id="liveSatelliteBtn">
+                <span>🛰️</span> Спутник в реальном времени
+            </button>
+            
+            <!-- Кнопки годов (только 1985-2024) -->
+            <div class="year-buttons">
+                <button class="year-btn" data-year="1985">1985</button>
+                <button class="year-btn" data-year="2000">2000</button>
+                <button class="year-btn" data-year="2010">2010</button>
+                <button class="year-btn" data-year="2020">2020</button>
+                <button class="year-btn" data-year="2024">2024</button>
+            </div>
+            
+            <!-- Кнопка включения режима сравнения -->
+            <button class="compare-toggle-btn" id="compareToggleBtn">
+                <span>🔄</span> Включить режим сравнения
+            </button>
+            
+            <!-- Селекторы для выбора годов сравнения -->
+            <div class="compare-selectors" id="compareSelectors">
+                <div class="selector-title">Выберите годы для сравнения</div>
+                <div class="selector-row">
+                    <span class="selector-label">Нижний:</span>
+                    <select id="yearSelect1" class="year-select">
+                        <option value="1985">1985</option>
+                        <option value="2000">2000</option>
+                        <option value="2010">2010</option>
+                        <option value="2020">2020</option>
+                        <option value="2024">2024</option>
+                    </select>
+                </div>
+                <div class="selector-row">
+                    <span class="selector-label">Верхний:</span>
+                    <select id="yearSelect2" class="year-select">
+                        <option value="1985">1985</option>
+                        <option value="2000">2000</option>
+                        <option value="2010">2010</option>
+                        <option value="2020">2020</option>
+                        <option value="2024" selected>2024</option>
+                    </select>
+                </div>
+                <button class="swap-btn" id="swapYearsBtn">⇅</button>
+                <button class="apply-compare-btn" id="applyCompareBtn">Применить сравнение</button>
+            </div>
+            
+            <!-- Ползунок прозрачности -->
+            <div class="opacity-slider" id="opacitySlider">
+                <label>Прозрачность верхнего слоя: <span id="opacityValue">50%</span></label>
+                <input type="range" id="opacityRange" min="0" max="100" value="50">
+            </div>
+            
+            <!-- Кнопка анализа NDVI -->
+            <button class="ndvi-analysis-btn" id="ndviAnalysisBtn">
+                <span>📊</span> Анализ NDVI по точкам
+            </button>
+            
+            <!-- Селектор для выбора точки анализа -->
+            <div class="point-selector" id="pointSelector">
+                <div class="selector-title">Выберите точку для анализа</div>
+                <select id="pointSelect" class="point-select">
+                    <!-- Заполняется динамически из объектов -->
+                </select>
+                <button class="analyze-btn" id="analyzePointBtn">Построить график NDVI</button>
+            </div>
+            
+            <!-- Блок с графиком NDVI -->
+            <div class="ndvi-chart-block" id="ndviChartBlock">
+                <div class="info-title">Динамика NDVI</div>
+                <div class="chart-container">
+                    <canvas id="ndviChart"></canvas>
+                </div>
+                
+                <!-- Легенда NDVI -->
+                <div class="ndvi-legend">
+                    <div class="legend-item">
+                        <div class="legend-color color-negative"></div>
+                        <span>< -0.1: Водные объекты</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color color-bare"></div>
+                        <span>-0.1 - 0.2: Обнаженная почва, застройка</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color color-low"></div>
+                        <span>0.2 - 0.4: Разреженная растительность</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color color-medium"></div>
+                        <span>0.4 - 0.6: Кустарники, луга, пашни</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color color-high"></div>
+                        <span>0.6 - 0.8: Молодой лес, густая растительность</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color color-very-high"></div>
+                        <span>> 0.8: Зрелый лес, старовозрастные насаждения</span>
+                    </div>
+                </div>
+                
+                <!-- Интерпретация результатов -->
+                <div class="interpretation-block" id="interpretationBlock">
+                    <div class="interpretation-title">📋 Интерпретация для выбранной точки</div>
+                    <div id="interpretationText">Выберите точку для анализа</div>
+                </div>
+                
+                <!-- Выводы -->
+                <div class="interpretation-block" style="border-left-color: #ff9800;" id="conclusionBlock">
+                    <div class="interpretation-title">🔍 Вывод по динамике</div>
+                    <div id="conclusionText"></div>
+                </div>
+                
+                <button class="back-to-main-btn" id="backFromAnalysis">← Вернуться к основному режиму</button>
+            </div>
+            
+            <!-- Информация о текущем режиме -->
+            <div class="info-block" id="modeInfo">
+                <div class="info-title" id="modeTitle">Текущий режим: Спутник в реальном времени</div>
+                <div id="modeDescription">
+                    <p>Показывается актуальный спутниковый снимок.</p>
+                </div>
+            </div>
+            
+            <!-- Информация о текущем годе -->
+            <div class="info-block" id="yearInfo">
+                <div class="info-title" id="yearTitle">Спутник в реальном времени</div>
+                <div id="yearDescription">
+                    <p>Актуальный спутниковый снимок (Google Satellite).</p>
+                    <p>Позволяет увидеть современное состояние территории в высоком разрешении.</p>
+                </div>
+            </div>
+            
+            <!-- Список объектов с ссылками на Википедию -->
+            <div class="info-block">
+                <div class="info-title">Сожженные деревни и заказники</div>
+                <div class="object-list" id="objectList"></div>
+            </div>
+        </div>
+        
+        <!-- Модальное окно заданий -->
+        <div class="overlay" id="overlay"></div>
+        <div class="tasks-modal" id="tasksModal">
+            <div class="modal-header">
+                <h2>📚 Задания по работе с картой</h2>
+                <button class="close-btn" id="closeTasks">×</button>
+            </div>
+            
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar" style="width: 0%;"></div>
+            </div>
+            
+            <div class="task-card">
+                <div class="task-question">Задание 1: Какая сожженная деревня имеет самый высокий NDVI в 2024 году?</div>
+                <div class="task-options">
+                    <div class="task-option" onclick="checkTask(this, 'Брицаловичи')">д. Брицаловичи</div>
+                    <div class="task-option" onclick="checkTask(this, 'Борки')">д. Борки</div>
+                    <div class="task-option" onclick="checkTask(this, 'Вязень')">д. Вязень</div>
+                </div>
+            </div>
+            
+            <div class="task-card">
+                <div class="task-question">Задание 2: Какой заказник расположен в Бобруйском районе и имеет площадь 392 га?</div>
+                <div class="task-options">
+                    <div class="task-option" onclick="checkTask(this, 'Липняки')">Заказник "Липняки"</div>
+                    <div class="task-option" onclick="checkTask(this, 'Вязень')">Заказник "Вязень"</div>
+                    <div class="task-option" onclick="checkTask(this, 'Острова Дулебы')">Заказник "Острова Дулебы"</div>
+                </div>
+            </div>
+            
+            <div class="task-card">
+                <div class="task-question">Задание 3: Где находился центр партизанского движения Могилевской области?</div>
+                <div class="task-options">
+                    <div class="task-option" onclick="checkTask(this, 'Усакинский лес')">Усакинский лес (Кличевский район)</div>
+                    <div class="task-option" onclick="checkTask(this, 'Буйничское поле')">Буйничское поле</div>
+                    <div class="task-option" onclick="checkTask(this, 'Борки')">д. Борки</div>
+                </div>
+            </div>
+            
+            <div class="task-card">
+                <div class="task-question">Задание 4: Что означает значение NDVI 0.2-0.4?</div>
+                <div class="task-options">
+                    <div class="task-option" onclick="checkTask(this, 'Разреженная растительность')">Разреженная растительность</div>
+                    <div class="task-option" onclick="checkTask(this, 'Молодой лес')">Молодой лес</div>
+                    <div class="task-option" onclick="checkTask(this, 'Водные объекты')">Водные объекты</div>
+                </div>
+            </div>
+            
+            <button id="resetTasks" style="background: #c44536; color: white; border: none; padding: 12px; border-radius: 30px; width: 100%; margin-top: 20px; font-weight: 600; cursor: pointer;">🔄 Сбросить все задания</button>
+        </div>
+    </div>
+
+    <script>
+        // ========== 1. ИНИЦИАЛИЗАЦИЯ КАРТЫ ==========
+        var map = L.map('map').setView([53.4, 29.3], 8);
+        
+        // Границы Могилевской области
+        var mogilevBounds = L.latLngBounds([
+            [53.0, 28.0],
+            [54.5, 32.0]
+        ]);
+        
+        // Базовый слой - спутник Google (будет использоваться для "Спутник в реальном времени")
+        var googleLayer = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+            attribution: 'Google Satellite',
+            maxZoom: 18
+        });
+        
+        // Слой для 2024 года с новым изображением
+        var layer2024 = L.imageOverlay('https://i.postimg.cc/j5Hhrpdc/Snimok-ekrana-2026-03-08-122132.png', mogilevBounds, {
+            opacity: 1
+        });
+        
+        // ========== 2. ИСТОРИЧЕСКИЕ КАРТЫ (ТОЛЬКО 1985-2024) ==========
+        var historicalMaps = {
+            1985: 'https://images4.imagebam.com/eb/55/cc/ME1B5EMX_o.png',
+            2000: 'https://images4.imagebam.com/a2/e2/aa/ME1B5ENV_o.png',
+            2010: 'https://images4.imagebam.com/e0/9b/ea/ME1B5ENY_o.png',
+            2020: 'https://images4.imagebam.com/ee/4b/81/ME1B5EOL_o.png',
+            2024: 'https://i.postimg.cc/j5Hhrpdc/Snimok-ekrana-2026-03-08-122132.png'
+        };
+        
+        // ========== 3. ДАННЫЕ ПО ОБЪЕКТАМ С ССЫЛКАМИ НА ВИКИПЕДИЮ ==========
+        var objects = [
+            // Сожженные деревни
+            { 
+                name: 'д. Борки', 
+                coords: [53.4625, 29.7061], 
+                type: 'burnt',
+                typeName: 'Сожженная деревня',
+                date: '15.06.1942', 
+                victims: 1800,
+                preWarPopulation: 2027,
+                operation: 'Потсдам',
+                desc: 'Одна из крупнейших трагедий. Уничтожено 2027 жителей. Сейчас мемориальный комплекс.',
+                area: null,
+                wikiUrl: 'https://ru.wikipedia.org/wiki/%D0%91%D0%BE%D1%80%D0%BA%D0%B8_(%D0%91%D0%BE%D1%80%D0%BE%D0%B2%D0%B8%D1%86%D0%BA%D0%B8%D0%B9_%D1%81%D0%B5%D0%BB%D1%8C%D1%81%D0%BE%D0%B2%D0%B5%D1%82)',
+                ndvi: {1985: 0.32, 2000: 0.41, 2010: 0.52, 2020: 0.59, 2024: 0.62}
+            },
+            { 
+                name: 'д. Долгое Поле', 
+                coords: [53.463009, 29.706332], 
+                type: 'burnt',
+                typeName: 'Сожженная деревня',
+                date: '25.06.1942', 
+                victims: 135,
+                preWarPopulation: 150,
+                operation: 'Орёл',
+                desc: 'Сожжена вместе с жителями в ходе карательной операции "Орёл".',
+                area: null,
+                wikiUrl: 'https://ru.wikipedia.org/wiki/Долгое_Поле_(Кировский_район)',
+                ndvi: {1985: 0.33, 2000: 0.42, 2010: 0.53, 2020: 0.60, 2024: 0.63}
+            },
+            { 
+                name: 'д. Закриничье', 
+                coords: [53.2333, 29.6167], 
+                type: 'burnt',
+                typeName: 'Сожженная деревня',
+                date: '15.06.1942', 
+                victims: 137,
+                preWarPopulation: 140,
+                operation: 'Майский жук',
+                desc: 'Все жители сожжены в домах. Операция "Майский жук".',
+                area: null,
+                wikiUrl: 'https://ru.wikipedia.org/wiki/Закриничье',
+                ndvi: {1985: 0.34, 2000: 0.43, 2010: 0.54, 2020: 0.61, 2024: 0.64}
+            },
+            { 
+                name: 'д. Брицаловичи', 
+                coords: [53.3746, 28.8298], 
+                type: 'burnt',
+                typeName: 'Сожженная деревня',
+                date: '13.01.1943', 
+                victims: 702,
+                preWarPopulation: 750,
+                operation: 'Карательная',
+                desc: 'Восстановлена после войны. Погибло 702 жителя.',
+                area: null,
+                wikiUrl: 'https://ru.wikipedia.org/wiki/%D0%91%D1%80%D0%B8%D1%86%D0%B0%D0%BB%D0%BE%D0%B2%D0%B8%D1%87%D0%B8_(%D0%9E%D1%81%D0%B8%D0%BF%D0%BE%D0%B2%D0%B8%D1%87%D1%81%D0%BA%D0%B8%D0%B9_%D1%80%D0%B0%D0%B9%D0%BE%D0%BD)',
+                ndvi: {1985: 0.35, 2000: 0.44, 2010: 0.55, 2020: 0.62, 2024: 0.65}
+            },
+            { 
+                name: 'д. Остров', 
+                coords: [53.1525, 28.3683], 
+                type: 'burnt',
+                typeName: 'Сожженная деревня',
+                date: '02.06.1944', 
+                victims: 85,
+                preWarPopulation: 90,
+                operation: 'Пион',
+                desc: 'Уничтожена в ходе операции "Пион".',
+                area: null,
+                wikiUrl: 'https://ru.wikipedia.org/wiki/%D0%9E%D1%81%D1%82%D1%80%D0%BE%D0%B2_(%D0%9E%D1%81%D0%B8%D0%BF%D0%BE%D0%B2%D0%B8%D1%87%D1%81%D0%BA%D0%B8%D0%B9_%D1%80%D0%B0%D0%B9%D0%BE%D0%BD)',
+                ndvi: {1985: 0.36, 2000: 0.45, 2010: 0.56, 2020: 0.63, 2024: 0.66}
+            },
+            { 
+                name: 'д. Вязень', 
+                coords: [53.614477, 29.394070], 
+                type: 'burnt',
+                typeName: 'Сожженная деревня',
+                date: '08.1942', 
+                victims: 80,
+                preWarPopulation: 85,
+                operation: 'Орёл',
+                desc: 'Не восстановилась. Сейчас на этом месте лес и заказник "Вязень" площадью 395 га.',
+                area: null,
+                wikiUrl: 'https://savehistory.by/karta/memorialnyy-znak-na-meste-sozhzheniya-selets/',
+                ndvi: {1985: 0.30, 2000: 0.40, 2010: 0.51, 2020: 0.58, 2024: 0.61}
+            },
+            { 
+                name: 'д. Горняк', 
+                coords: [53.25, 28.75], 
+                type: 'burnt',
+                typeName: 'Сожженная деревня',
+                date: '07.1941', 
+                victims: 5,
+                preWarPopulation: 30,
+                operation: 'Фуражиры',
+                desc: 'Сожжена за обстрел фуражиров.',
+                area: null,
+                wikiUrl: 'https://pamyat-osipovichi.by/byla-li-derevnya-gornyak-v-osipovichskom-rajone/',
+                ndvi: {1985: 0.31, 2000: 0.41, 2010: 0.52, 2020: 0.59, 2024: 0.62}
+            },
+            { 
+                name: 'д. Зеленая Дуброва', 
+                coords: [53.35, 28.90], 
+                type: 'burnt',
+                typeName: 'Сожженная деревня',
+                date: '06.1944', 
+                victims: 40,
+                preWarPopulation: 45,
+                operation: 'Пион',
+                desc: 'Уничтожена в 1944 году.',
+                area: null,
+                wikiUrl: 'https://db.narb.by/village/zelenaya-dubrava-pos/',
+                ndvi: {1985: 0.32, 2000: 0.42, 2010: 0.53, 2020: 0.60, 2024: 0.63}
+            },
+            { 
+                name: 'д. Репище', 
+                coords: [53.32, 28.88], 
+                type: 'burnt',
+                typeName: 'Сожженная деревня',
+                date: '06.1944', 
+                victims: 35,
+                preWarPopulation: 38,
+                operation: 'Пион',
+                desc: 'Сожжена вместе с жителями.',
+                area: null,
+                wikiUrl: 'https://db.narb.by/village/repishhe/',
+                ndvi: {1985: 0.33, 2000: 0.43, 2010: 0.54, 2020: 0.61, 2024: 0.64}
+            },
+            
+            // Заказники
+            {
+                name: 'Заказник "Липняки"',
+                coords: [53.093333, 28.750278],
+                type: 'reserve',
+                typeName: 'Гидрологический заказник',
+                area: 392.81,
+                established: '2007',
+                desc: 'Лесоболотный комплекс с верховыми, переходными и низинными болотами.',
+                wikiUrl: 'https://ru.wikipedia.org/wiki/%D0%9B%D0%B8%D0%BF%D0%BD%D1%8F%D0%BA%D0%B8_(%D0%9C%D0%BE%D0%B3%D0%B8%D0%BB%D1%91%D0%B2%D1%81%D0%BA%D0%B0%D1%8F_%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D1%82%D1%8C)',
+                ndvi: {1985: 0.65, 2000: 0.68, 2010: 0.71, 2020: 0.73, 2024: 0.75}
+            },
+            {
+                name: 'Заказник "Вязень"',
+                coords: [53.614477, 29.394070],
+                type: 'reserve',
+                typeName: 'Заказник местного значения',
+                area: 395.17,
+                established: '1998',
+                desc: 'Создан на месте сожженной деревни. Восстановление лесных экосистем.',
+                wikiUrl: 'https://www.minpriroda.gov.by/ru/svg_map-ru/getElement/1382',
+                ndvi: {1985: 0.58, 2000: 0.62, 2010: 0.66, 2020: 0.69, 2024: 0.71}
+            },
+            {
+                name: 'Заказник "Острова Дулебы"',
+                coords: [53.675572, 29.538264],
+                type: 'reserve',
+                typeName: 'Ландшафтный заказник',
+                area: 667,
+                established: '1997',
+                desc: 'Крупнейший водно-болотный комплекс области.',
+                wikiUrl: 'https://zapovednytur.by/oopt/zakazniki-respublikanskogo-znacheniya/ostrova_duleby.html',
+                ndvi: {1985: 0.70, 2000: 0.72, 2010: 0.73, 2020: 0.74, 2024: 0.76}
+            },
+            {
+                name: 'Заказник "Березовое"',
+                coords: [53.8, 31.0],
+                type: 'reserve',
+                typeName: 'Гидрологический заказник',
+                area: 53.8,
+                established: '1995',
+                desc: 'Торфяник в Чаусском районе.',
+                wikiUrl: 'https://chausy.gov.by/sluzhby-i-strukturnye-podrazdeleniya/inspektsiya-prirodnyh-resursov/item/50-%D0%BE%D1%81%D0%BE%D0%B1%D0%BE-%D0%BE%D1%85%D1%80%D0%B0%D0%BD%D1%8F%D0%B5%D0%BC%D1%8B%D0%B5-%D0%BF%D1%80%D0%B8%D1%80%D0%BE%D0%B4%D0%BD%D1%8B%D0%B5-%D1%82%D0%B5%D1%80%D1%80%D0%B8%D1%82%D0%BE%D1%80%D0%B8%D0%B8',
+                ndvi: {1985: 0.60, 2000: 0.63, 2010: 0.65, 2020: 0.67, 2024: 0.68}
+            },
+            
+            // Партизанские зоны
+            {
+                name: 'Усакинский лес (партизанская зона)',
+                coords: [53.62, 29.44],
+                type: 'partisan',
+                typeName: 'Партизанская зона',
+                area: 3000,
+                desc: 'Центр партизанского движения Могилевской области. Здесь базировалось 18 тыс. партизан и 70 тыс. мирных жителей.',
+                wikiUrl: 'https://strada.by/story/memorialnyi-kompleks-usakino',
+                ndvi: {1985: 0.68, 2000: 0.70, 2010: 0.72, 2020: 0.73, 2024: 0.74}
+            },
+            {
+                name: 'Кличевский партизанский край',
+                coords: [53.5, 29.3],
+                type: 'partisan',
+                typeName: 'Партизанский край',
+                area: 3000,
+                desc: 'Освобожденная от оккупантов территория с марта 1942 года. Восстановлена советская власть.',
+                wikiUrl: 'https://ru.wikipedia.org/wiki/%D0%9A%D0%BB%D0%B8%D1%87%D0%B5%D0%B2%D1%81%D0%BA%D0%B8%D0%B9_%D0%BF%D0%B0%D1%80%D1%82%D0%B8%D0%B7%D0%B0%D0%BD%D1%81%D0%BA%D0%B8%D0%B9_%D0%BA%D1%80%D0%B0%D0%B9',
+                ndvi: {1985: 0.65, 2000: 0.67, 2010: 0.69, 2020: 0.71, 2024: 0.72}
+            }
+        ];
+        
+        // ========== 4. ПЕРЕМЕННЫЕ ==========
+        var currentYear = 2024;
+        var compareMode = false;
+        var liveSatelliteMode = true; // По умолчанию включен режим спутника
+        var compareYear1 = 1985;
+        var compareYear2 = 2024;
+        var baseLayer = null;
+        var overlayLayer = null;
+        var markers = [];
+        var hoverCard = document.getElementById('hoverCard');
+        var ndviChart = null;
+        var analysisMode = false;
+        
+        // ========== 5. ПЕРЕМЕННЫЕ ДЛЯ МУЗЫКИ ==========
+        var backgroundMusic = new Audio('https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3');
+        backgroundMusic.loop = true;
+        backgroundMusic.volume = 0.3;
+        
+        var isMusicPlaying = true;
+        var musicIcon = document.getElementById('musicToggle');
+        var musicStatus = document.getElementById('musicStatus');
+        var musicVolume = document.getElementById('musicVolume');
+        
+        // ========== 6. ФУНКЦИИ ДЛЯ МУЗЫКИ ==========
+        function toggleMusic() {
+            if (isMusicPlaying) {
+                backgroundMusic.pause();
+                musicIcon.classList.remove('playing');
+                musicIcon.innerHTML = '🔇';
+                musicStatus.innerText = 'Выключено';
+            } else {
+                backgroundMusic.play().catch(e => console.log('Не удалось воспроизвести музыку'));
+                musicIcon.classList.add('playing');
+                musicIcon.innerHTML = '🎵';
+                musicStatus.innerText = 'Включено';
+            }
+            isMusicPlaying = !isMusicPlaying;
+        }
+        
+        function setMusicVolume(value) {
+            var vol = value / 100;
+            backgroundMusic.volume = vol;
+        }
+        
+        // Активация музыки после первого клика
+        document.addEventListener('click', function initMusic() {
+            if (isMusicPlaying && backgroundMusic.paused) {
+                backgroundMusic.play().catch(e => console.log('Автовоспроизведение заблокировано'));
+            }
+            document.removeEventListener('click', initMusic);
+        }, { once: true });
+        
+        // Обработчики музыки
+        musicIcon.addEventListener('click', toggleMusic);
+        musicVolume.addEventListener('input', function(e) {
+            setMusicVolume(e.target.value);
+        });
+        
+        // ========== 7. ФУНКЦИЯ СОЗДАНИЯ МАРКЕРОВ (С УМЕНЬШЕНИЕМ ДЛЯ 1985-2024) ==========
+        function createMarkers(year) {
+            // Удаляем старые маркеры
+            markers.forEach(m => map.removeLayer(m));
+            markers = [];
+            
+            // Определяем коэффициент уменьшения для маркеров
+            var scaleFactor = 1.0; // стандартный размер
+            if (year >= 1985 && year <= 2024) {
+                scaleFactor = 0.5; // уменьшаем в 2 раза для 1985-2024
+            }
+            
+            objects.forEach(obj => {
+                var ndviValue = obj.ndvi[year] || obj.ndvi[2024] || 0.5;
+                
+                // Цвет маркера в зависимости от типа объекта и NDVI
+                var color;
+                if (obj.type === 'burnt') {
+                    if (ndviValue > 0.6) color = '#4caf50'; // зеленый - восстановилось
+                    else if (ndviValue > 0.4) color = '#ff9800'; // оранжевый - восстанавливается
+                    else color = '#f44336'; // красный - не восстановилось
+                } else if (obj.type === 'reserve') {
+                    color = '#2196f3'; // синий для заказников
+                } else {
+                    color = '#9c27b0'; // фиолетовый для партизанских зон
+                }
+                
+                // Базовый радиус с учетом типа объекта
+                var baseRadius = obj.type === 'reserve' ? 10 : 8;
+                // Применяем коэффициент масштабирования
+                var finalRadius = baseRadius * scaleFactor;
+                
+                var marker = L.circleMarker(obj.coords, {
+                    radius: finalRadius,
+                    fillColor: color,
+                    color: 'white',
+                    weight: 2,
+                    fillOpacity: 0.8
+                }).addTo(map);
+                
+                // Данные для карточки
+                var typeClass = obj.type === 'burnt' ? 'type-burnt' : (obj.type === 'reserve' ? 'type-reserve' : 'type-partisan');
+                var populationInfo = obj.preWarPopulation ? `До войны: ${obj.preWarPopulation} чел.<br>` : '';
+                var victimsInfo = obj.victims ? `Погибло: ${obj.victims} чел.<br>` : '';
+                var areaInfo = obj.area ? `Площадь: ${obj.area} га<br>` : '';
+                
+                marker.on('mouseover', function(e) {
+                    document.getElementById('hoverName').innerText = obj.name;
+                    document.getElementById('hoverType').innerText = obj.typeName;
+                    document.getElementById('hoverType').className = `hover-type ${typeClass}`;
+                    document.getElementById('hoverDesc').innerHTML = `
+                        ${obj.desc}<br>
+                        ${populationInfo}
+                        ${victimsInfo}
+                        ${areaInfo}
+                        ${obj.operation ? `Операция: ${obj.operation}<br>` : ''}
+                        ${obj.established ? `Создан: ${obj.established}<br>` : ''}
+                    `;
+                    document.getElementById('hoverNdvi').innerHTML = `🌿 NDVI ${year}: ${ndviValue.toFixed(2)}`;
+                    
+                    hoverCard.style.display = 'block';
+                    hoverCard.style.left = (e.originalEvent.pageX - 320) + 'px';
+                    hoverCard.style.top = (e.originalEvent.pageY - 200) + 'px';
+                });
+                
+                marker.on('mouseout', function() {
+                    hoverCard.style.display = 'none';
+                });
+                
+                markers.push(marker);
+            });
+            
+            if (!analysisMode) {
+                updateObjectsList(year);
+            }
+        }
+        
+        // ========== 8. ОБНОВЛЕНИЕ СПИСКА ОБЪЕКТОВ С ССЫЛКАМИ НА ВИКИПЕДИЮ ==========
+        function updateObjectsList(year) {
+            var listHtml = '';
+            objects.forEach(obj => {
+                var ndviValue = obj.ndvi[year] || obj.ndvi[2024] || 0.5;
+                var typeClass = obj.type === 'burnt' ? 'type-burnt' : (obj.type === 'reserve' ? 'type-reserve' : 'type-partisan');
+                var typeName = obj.type === 'burnt' ? 'Сожженная деревня' : (obj.type === 'reserve' ? 'Заказник' : 'Партизанская зона');
+                
+                listHtml += `
+                    <div class="object-item" onclick="flyToObject(${obj.coords[0]}, ${obj.coords[1]})">
+                        <div class="object-name">${obj.name}</div>
+                        <div><span class="object-type ${typeClass}">${typeName}</span></div>
+                        <div class="object-desc">${obj.desc.substring(0, 60)}...</div>
+                        <div class="object-ndvi">NDVI ${year}: ${ndviValue.toFixed(2)}</div>
+                        ${obj.wikiUrl ? `<a href="${obj.wikiUrl}" target="_blank" class="wiki-link" onclick="event.stopPropagation();">📚 Читать на Википедии</a>` : ''}
+                    </div>
+                `;
+            });
+            document.getElementById('objectList').innerHTML = listHtml;
+        }
+        
+        // ========== 9. ФУНКЦИЯ ПЕРЕЛЕТА ==========
+        window.flyToObject = function(lat, lng) {
+            map.flyTo([lat, lng], 12);
+        };
+        
+        // ========== 10. ЗАГРУЗКА КАРТЫ ДЛЯ ОДНОГО ГОДА ==========
+        function loadYearMap(year) {
+            // Выходим из режима сравнения если он был включен
+            if (compareMode) {
+                compareMode = false;
+                document.getElementById('compareToggleBtn').classList.remove('active');
+                document.getElementById('compareToggleBtn').innerHTML = '<span>🔄</span> Включить режим сравнения';
+                document.getElementById('compareSelectors').classList.remove('visible');
+                document.getElementById('opacitySlider').classList.remove('visible');
+            }
+            
+            // Выходим из режима спутника если он был включен
+            if (liveSatelliteMode) {
+                liveSatelliteMode = false;
+                document.getElementById('liveSatelliteBtn').classList.remove('active');
+            }
+            
+            // Удаляем старые слои
+            if (baseLayer) map.removeLayer(baseLayer);
+            if (overlayLayer) map.removeLayer(overlayLayer);
+            if (map.hasLayer(googleLayer)) map.removeLayer(googleLayer);
+            
+            // Загружаем выбранный год
+            baseLayer = L.imageOverlay(historicalMaps[year], mogilevBounds, {
+                opacity: 1
+            }).addTo(map);
+            
+            var descriptions = {
+                1985: 'Спутниковый снимок 1985 года. Леса восстанавливаются после вырубок.',
+                2000: 'Снимок 2000 года. Активные лесозаготовки в Усакинском лесу.',
+                2010: 'Снимок 2010 года. Восстановление лесов после вырубок 1990-х.',
+                2020: 'Снимок 2020 года. Высокое разрешение, детальный анализ экосистем.',
+                2024: 'Спутниковый снимок 2024 года. Современное состояние территории.'
+            };
+            
+            document.getElementById('yearTitle').innerText = year + ' год: Спутниковый снимок';
+            document.getElementById('yearDescription').innerHTML = `
+                <p>${descriptions[year] || 'Спутниковый снимок Могилевской области.'}</p>
+                <p>На месте сожженных деревень происходит естественное восстановление экосистем.</p>
+            `;
+            
+            // Обновляем информацию о режиме
+            document.getElementById('modeTitle').innerText = 'Текущий режим: Обычный';
+            document.getElementById('modeDescription').innerHTML = `<p>Показывается ${year} год.</p>`;
+            
+            createMarkers(year);
+        }
+        
+        // ========== 11. ЗАГРУЗКА СПУТНИКА В РЕАЛЬНОМ ВРЕМЕНИ ==========
+        function loadLiveSatellite() {
+            // Выходим из режима сравнения если он был включен
+            if (compareMode) {
+                compareMode = false;
+                document.getElementById('compareToggleBtn').classList.remove('active');
+                document.getElementById('compareToggleBtn').innerHTML = '<span>🔄</span> Включить режим сравнения';
+                document.getElementById('compareSelectors').classList.remove('visible');
+                document.getElementById('opacitySlider').classList.remove('visible');
+            }
+            
+            // Удаляем старые слои
+            if (baseLayer) map.removeLayer(baseLayer);
+            if (overlayLayer) map.removeLayer(overlayLayer);
+            
+            // Добавляем Google спутник
+            if (!map.hasLayer(googleLayer)) {
+                map.addLayer(googleLayer);
+            }
+            
+            document.getElementById('yearTitle').innerText = 'Спутник в реальном времени';
+            document.getElementById('yearDescription').innerHTML = `
+                <p>Актуальный спутниковый снимок (Google Satellite).</p>
+                <p>Позволяет увидеть современное состояние территории в высоком разрешении.</p>
+            `;
+            
+            // Обновляем информацию о режиме
+            document.getElementById('modeTitle').innerText = 'Текущий режим: Спутник в реальном времени';
+            document.getElementById('modeDescription').innerHTML = `<p>Показывается актуальный спутниковый снимок.</p>`;
+            
+            // Создаем маркеры для 2024 года (уменьшенные)
+            createMarkers(2024);
+        }
+        
+        // ========== 12. ЗАГРУЗКА КАРТЫ ДЛЯ РЕЖИМА СРАВНЕНИЯ ==========
+        function loadCompareMap(year1, year2) {
+            // Выходим из режима спутника если он был включен
+            if (liveSatelliteMode) {
+                liveSatelliteMode = false;
+                document.getElementById('liveSatelliteBtn').classList.remove('active');
+            }
+            
+            // Удаляем старые слои
+            if (baseLayer) map.removeLayer(baseLayer);
+            if (overlayLayer) map.removeLayer(overlayLayer);
+            if (map.hasLayer(googleLayer)) map.removeLayer(googleLayer);
+            
+            // Нижний слой - первый год
+            baseLayer = L.imageOverlay(historicalMaps[year1], mogilevBounds, {
+                opacity: 1
+            }).addTo(map);
+            
+            // Верхний слой - второй год
+            overlayLayer = L.imageOverlay(historicalMaps[year2], mogilevBounds, {
+                opacity: 0.5
+            }).addTo(map);
+            
+            // Обновляем информацию
+            document.getElementById('modeTitle').innerText = 'Текущий режим: Сравнение';
+            document.getElementById('modeDescription').innerHTML = `
+                <p>Нижний слой: <strong>${year1} год</strong></p>
+                <p>Верхний слой: <strong>${year2} год</strong> (прозрачность регулируется)</p>
+                <p>Используйте ползунок для изменения прозрачности верхнего слоя.</p>
+            `;
+            
+            document.getElementById('yearTitle').innerText = `Сравнение: ${year1} и ${year2} годы`;
+            document.getElementById('yearDescription').innerHTML = `
+                <p>Сравнение карт ${year1} и ${year2} годов позволяет увидеть изменения ландшафта, восстановление лесов на месте сожженных деревень и изменение границ заказников.</p>
+            `;
+            
+            // Показываем маркеры для верхнего года (уменьшенные)
+            createMarkers(year2);
+        }
+        
+        // ========== 13. ПЕРЕКЛЮЧЕНИЕ РЕЖИМА СРАВНЕНИЯ ==========
+        function toggleCompareMode() {
+            compareMode = !compareMode;
+            var toggleBtn = document.getElementById('compareToggleBtn');
+            var selectors = document.getElementById('compareSelectors');
+            var opacitySlider = document.getElementById('opacitySlider');
+            var liveBtn = document.getElementById('liveSatelliteBtn');
+            
+            if (compareMode) {
+                toggleBtn.classList.add('active');
+                toggleBtn.innerHTML = '<span>🔄</span> Выйти из режима сравнения';
+                selectors.classList.add('visible');
+                
+                // Деактивируем режим спутника если он был активен
+                if (liveSatelliteMode) {
+                    liveSatelliteMode = false;
+                    liveBtn.classList.remove('active');
+                }
+                
+                // Не показываем ползунок пока не выбраны годы
+                opacitySlider.classList.remove('visible');
+            } else {
+                toggleBtn.classList.remove('active');
+                toggleBtn.innerHTML = '<span>🔄</span> Включить режим сравнения';
+                selectors.classList.remove('visible');
+                opacitySlider.classList.remove('visible');
+                
+                // Возвращаемся к обычному режиму с текущим годом
+                loadYearMap(currentYear);
+            }
+        }
+        
+        // ========== 14. ПРИМЕНЕНИЕ СРАВНЕНИЯ ==========
+        function applyCompare() {
+            var year1 = parseInt(document.getElementById('yearSelect1').value);
+            var year2 = parseInt(document.getElementById('yearSelect2').value);
+            
+            compareYear1 = year1;
+            compareYear2 = year2;
+            
+            loadCompareMap(year1, year2);
+            
+            // Показываем ползунок прозрачности
+            document.getElementById('opacitySlider').classList.add('visible');
+        }
+        
+        // ========== 15. ОБМЕН ГОДОВ МЕСТАМИ ==========
+        function swapYears() {
+            var select1 = document.getElementById('yearSelect1');
+            var select2 = document.getElementById('yearSelect2');
+            
+            var temp = select1.value;
+            select1.value = select2.value;
+            select2.value = temp;
+        }
+        
+        // ========== 16. ФУНКЦИИ ДЛЯ АНАЛИЗА NDVI ==========
+        
+        // Заполнение выпадающего списка точками
+        function populatePointSelector() {
+            var select = document.getElementById('pointSelect');
+            select.innerHTML = '';
+            
+            objects.forEach((obj, index) => {
+                var option = document.createElement('option');
+                option.value = index;
+                option.textContent = obj.name;
+                select.appendChild(option);
+            });
+        }
+        
+        // Функция интерпретации значения NDVI
+        function interpretNDVI(value) {
+            if (value < -0.1) return "Водные объекты (реки, озера, болота)";
+            if (value < 0.2) return "Обнаженная почва, застройка, песчаные участки";
+            if (value < 0.4) return "Разреженная растительность, пастбища, начало восстановления";
+            if (value < 0.6) return "Кустарники, луга, сельскохозяйственные поля";
+            if (value < 0.8) return "Молодой лес, густая растительность, лесопосадки";
+            return "Зрелый лес, старовозрастные насаждения, максимальная биомасса";
+        }
+        
+        // Функция получения цвета для значения NDVI
+        function getNDVIColor(value) {
+            if (value < -0.1) return '#2c3e50';
+            if (value < 0.2) return '#d4ac6e';
+            if (value < 0.4) return '#ff9800';
+            if (value < 0.6) return '#ffeb3b';
+            if (value < 0.8) return '#4caf50';
+            return '#1b5e3a';
+        }
+        
+        // Построение графика NDVI для выбранной точки
+        function analyzeNDVI() {
+            var select = document.getElementById('pointSelect');
+            var index = parseInt(select.value);
+            var obj = objects[index];
+            
+            // Данные для графика
+            var years = [];
+            var values = [];
+            var colors = [];
+            
+            // Собираем все доступные годы с данными NDVI
+            var availableYears = Object.keys(obj.ndvi).sort();
+            
+            availableYears.forEach(year => {
+                years.push(year);
+                var val = obj.ndvi[year];
+                values.push(val);
+                colors.push(getNDVIColor(val));
+            });
+            
+            // Если есть Chart.js, строим график
+            var ctx = document.getElementById('ndviChart').getContext('2d');
+            
+            // Уничтожаем предыдущий график, если он существует
+            if (ndviChart) {
+                ndviChart.destroy();
+            }
+            
+            ndviChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: years,
+                    datasets: [{
+                        label: 'NDVI',
+                        data: values,
+                        backgroundColor: 'rgba(76, 175, 80, 0.2)',
+                        borderColor: '#4caf50',
+                        borderWidth: 3,
+                        pointBackgroundColor: colors,
+                        pointBorderColor: 'white',
+                        pointRadius: 6,
+                        pointHoverRadius: 8,
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 1.0,
+                            title: {
+                                display: true,
+                                text: 'Значение NDVI'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Год'
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    var label = context.dataset.label || '';
+                                    var value = context.raw;
+                                    return `${label}: ${value.toFixed(2)} - ${interpretNDVI(value)}`;
+                                }
+                            }
+                        },
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+            
+            // Интерпретация текущего значения
+            var currentNDVI = obj.ndvi[2024] || obj.ndvi[Object.keys(obj.ndvi).pop()];
+            var interpretation = interpretNDVI(currentNDVI);
+            
+            // Формируем текст интерпретации для всех годов
+            var interpretationHtml = `<p><strong>${obj.name}</strong> (${obj.typeName})</p>`;
+            interpretationHtml += '<table style="width:100%; border-collapse: collapse;">';
+            interpretationHtml += '<tr><th>Год</th><th>NDVI</th><th>Интерпретация</th></tr>';
+            
+            years.forEach((year, i) => {
+                var val = values[i];
+                var interp = interpretNDVI(val);
+                var color = getNDVIColor(val);
+                interpretationHtml += `<tr style="border-bottom: 1px solid #ddd;">`;
+                interpretationHtml += `<td style="padding: 5px;">${year}</td>`;
+                interpretationHtml += `<td style="padding: 5px; color: ${color}; font-weight: bold;">${val.toFixed(2)}</td>`;
+                interpretationHtml += `<td style="padding: 5px;">${interp}</td>`;
+                interpretationHtml += `</tr>`;
+            });
+            
+            interpretationHtml += '</table>';
+            
+            document.getElementById('interpretationText').innerHTML = interpretationHtml;
+            
+            // Формируем вывод по динамике
+            var firstVal = values[0];
+            var lastVal = values[values.length - 1];
+            var diff = lastVal - firstVal;
+            
+            var conclusion = `<p><strong>Динамика изменения:</strong> `;
+            
+            if (diff > 0.3) {
+                conclusion += `Значительный рост NDVI (+${diff.toFixed(2)}) за период. Активное восстановление растительности.`;
+            } else if (diff > 0.1) {
+                conclusion += `Умеренный рост NDVI (+${diff.toFixed(2)}) за период. Постепенное восстановление экосистемы.`;
+            } else if (diff > 0) {
+                conclusion += `Небольшой рост NDVI (+${diff.toFixed(2)}) за период. Стабильное состояние.`;
+            } else if (diff > -0.1) {
+                conclusion += `Незначительное снижение NDVI (${diff.toFixed(2)}) за период. Возможно влияние антропогенных факторов.`;
+            } else {
+                conclusion += `Существенное снижение NDVI (${diff.toFixed(2)}) за период. Деградация растительности.`;
+            }
+            
+            conclusion += `</p>`;
+            
+            // Добавляем специфический вывод для сожженных деревень
+            if (obj.type === 'burnt') {
+                conclusion += `<p><strong>Исторический контекст:</strong> Деревня была сожжена в ${obj.date}. `;
+                
+                if (lastVal > 0.6) {
+                    conclusion += `Территория полностью восстановилась, сейчас здесь сформировался молодой лес.`;
+                } else if (lastVal > 0.4) {
+                    conclusion += `Территория постепенно зарастает кустарником и луговой растительностью.`;
+                } else {
+                    conclusion += `Восстановление идет медленно, преобладают открытые участки.`;
+                }
+                conclusion += `</p>`;
+            }
+            
+            // Для заказников
+            if (obj.type === 'reserve') {
+                conclusion += `<p><strong>Природоохранный статус:</strong> Территория находится под охраной с ${obj.established || 'неизвестно'} года. `;
+                
+                if (lastVal > 0.7) {
+                    conclusion += `Экосистема в хорошем состоянии, высокое биоразнообразие.`;
+                } else if (lastVal > 0.5) {
+                    conclusion += `Экосистема восстанавливается, требуется мониторинг.`;
+                }
+                conclusion += `</p>`;
+            }
+            
+            document.getElementById('conclusionText').innerHTML = conclusion;
+            
+            // Показываем блок с графиком
+            document.getElementById('ndviChartBlock').classList.add('visible');
+            
+            // Прячем списки объектов и другие блоки
+            document.querySelector('.info-block:last-child').style.display = 'none';
+            document.getElementById('yearInfo').style.display = 'none';
+            
+            // Отмечаем, что мы в режиме анализа
+            analysisMode = true;
+        }
+        
+        // Выход из режима анализа
+        function exitAnalysisMode() {
+            analysisMode = false;
+            document.getElementById('ndviChartBlock').classList.remove('visible');
+            document.querySelector('.info-block:last-child').style.display = 'block';
+            document.getElementById('yearInfo').style.display = 'block';
+            document.getElementById('pointSelector').classList.remove('visible');
+            
+            // Возвращаем обычный режим отображения
+            if (compareMode) {
+                loadCompareMap(compareYear1, compareYear2);
+            } else if (liveSatelliteMode) {
+                loadLiveSatellite();
+            } else {
+                loadYearMap(currentYear);
+            }
+        }
+        
+        // ========== 17. СИСТЕМА ЗАДАНИЙ ==========
+        window.checkTask = function(element, correctAnswer) {
+            var taskCard = element.closest('.task-card');
+            var options = taskCard.querySelectorAll('.task-option');
+            var isCorrect = (element.innerText.includes(correctAnswer));
+            
+            options.forEach(opt => {
+                opt.style.background = '#f0f0f0';
+                opt.style.color = 'black';
+            });
+            
+            if (isCorrect) {
+                element.style.background = '#4caf50';
+                element.style.color = 'white';
+                alert('✅ Правильно!');
+            } else {
+                element.style.background = '#f44336';
+                element.style.color = 'white';
+                alert('❌ Неправильно. Попробуйте еще раз.');
+            }
+            
+            updateProgress();
+        };
+        
+        function updateProgress() {
+            var completed = 0;
+            document.querySelectorAll('.task-card').forEach(card => {
+                var options = card.querySelectorAll('.task-option');
+                var hasCorrect = false;
+                options.forEach(opt => {
+                    if (opt.style.background === 'rgb(76, 175, 80)') {
+                        hasCorrect = true;
+                    }
+                });
+                if (hasCorrect) completed++;
+            });
+            var total = document.querySelectorAll('.task-card').length;
+            document.getElementById('progressBar').style.width = (completed / total * 100) + '%';
+        }
+        
+        // ========== 18. ОБРАБОТЧИКИ ==========
+        document.querySelectorAll('.year-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                if (analysisMode) exitAnalysisMode();
+                
+                document.querySelectorAll('.year-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                currentYear = parseInt(this.dataset.year);
+                loadYearMap(currentYear);
+            });
+        });
+        
+        document.getElementById('liveSatelliteBtn').addEventListener('click', function() {
+            if (analysisMode) exitAnalysisMode();
+            
+            liveSatelliteMode = !liveSatelliteMode;
+            
+            if (liveSatelliteMode) {
+                this.classList.add('active');
+                loadLiveSatellite();
+                
+                // Деактивируем кнопки годов
+                document.querySelectorAll('.year-btn').forEach(b => b.classList.remove('active'));
+            } else {
+                this.classList.remove('active');
+                loadYearMap(currentYear);
+                // Активируем кнопку текущего года
+                document.querySelector(`.year-btn[data-year="${currentYear}"]`).classList.add('active');
+            }
+        });
+        
+        document.getElementById('compareToggleBtn').addEventListener('click', toggleCompareMode);
+        
+        document.getElementById('swapYearsBtn').addEventListener('click', swapYears);
+        
+        document.getElementById('applyCompareBtn').addEventListener('click', function() {
+            if (analysisMode) exitAnalysisMode();
+            applyCompare();
+        });
+        
+        document.getElementById('opacityRange').addEventListener('input', function(e) {
+            var val = e.target.value;
+            document.getElementById('opacityValue').innerText = val + '%';
+            if (overlayLayer) {
+                overlayLayer.setOpacity(val / 100);
+            }
+        });
+        
+        // Обработчики для анализа NDVI
+        document.getElementById('ndviAnalysisBtn').addEventListener('click', function() {
+            // Если мы в режиме сравнения или спутника, выходим из них
+            if (compareMode) {
+                compareMode = false;
+                document.getElementById('compareToggleBtn').classList.remove('active');
+                document.getElementById('compareToggleBtn').innerHTML = '<span>🔄</span> Включить режим сравнения';
+                document.getElementById('compareSelectors').classList.remove('visible');
+                document.getElementById('opacitySlider').classList.remove('visible');
+            }
+            if (liveSatelliteMode) {
+                liveSatelliteMode = false;
+                document.getElementById('liveSatelliteBtn').classList.remove('active');
+            }
+            
+            // Заполняем список точек
+            populatePointSelector();
+            
+            // Показываем селектор точек
+            document.getElementById('pointSelector').classList.add('visible');
+            
+            // Прячем другие элементы
+            document.querySelector('.year-buttons').style.display = 'none';
+            document.getElementById('liveSatelliteBtn').style.display = 'none';
+            document.getElementById('compareToggleBtn').style.display = 'none';
+            document.getElementById('ndviAnalysisBtn').style.display = 'none';
+        });
+        
+        document.getElementById('analyzePointBtn').addEventListener('click', analyzeNDVI);
+        
+        document.getElementById('backFromAnalysis').addEventListener('click', function() {
+            exitAnalysisMode();
+            
+            // Показываем обратно скрытые элементы
+            document.querySelector('.year-buttons').style.display = 'flex';
+            document.getElementById('liveSatelliteBtn').style.display = 'flex';
+            document.getElementById('compareToggleBtn').style.display = 'flex';
+            document.getElementById('ndviAnalysisBtn').style.display = 'flex';
+            document.getElementById('pointSelector').classList.remove('visible');
+        });
+        
+        document.getElementById('tasksFab').addEventListener('click', function() {
+            document.getElementById('tasksModal').classList.add('visible');
+            document.getElementById('overlay').classList.add('visible');
+        });
+        
+        document.getElementById('closeTasks').addEventListener('click', function() {
+            document.getElementById('tasksModal').classList.remove('visible');
+            document.getElementById('overlay').classList.remove('visible');
+        });
+        
+        document.getElementById('overlay').addEventListener('click', function() {
+            document.getElementById('tasksModal').classList.remove('visible');
+            this.classList.remove('visible');
+        });
+        
+        document.getElementById('resetTasks').addEventListener('click', function() {
+            document.querySelectorAll('.task-option').forEach(opt => {
+                opt.style.background = 'white';
+                opt.style.color = 'black';
+            });
+            document.getElementById('progressBar').style.width = '0%';
+        });
+        
+        // ========== 19. ЗАПУСК ==========
+        // Загружаем спутник в реальном времени по умолчанию
+        loadLiveSatellite();
+        // Активируем кнопку спутника
+        document.getElementById('liveSatelliteBtn').classList.add('active');
+        // Заполняем селектор точек
+        populatePointSelector();
+    </script>
+</body>
+</html>
